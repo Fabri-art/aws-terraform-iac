@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catálogo de Productos - Fabri Store</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: #0b0f19;
+      color: #f1f5f9;
+      min-height: 100vh;
+      padding: 30px 20px;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    header {
+      background: rgba(30, 41, 59, 0.7);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 25px 30px;
+      margin-bottom: 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+    .brand h1 {
+      font-size: 1.8rem;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand p {
+      color: #94a3b8;
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+    .status-badge {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid #10b981;
+      color: #34d399;
+      padding: 8px 16px;
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .status-badge::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      background: #10b981;
+      border-radius: 50%;
+      box-shadow: 0 0 10px #10b981;
+    }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+    .search-box input {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      padding: 10px 18px;
+      border-radius: 10px;
+      width: 280px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .search-box input:focus {
+      border-color: #38bdf8;
+    }
+    .filters {
+      display: flex;
+      gap: 10px;
+    }
+    .filter-btn {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #94a3b8;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+    .filter-btn.active, .filter-btn:hover {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #0284c7;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 25px;
+    }
+    .card {
+      background: #131d31;
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+      display: flex;
+      flex-direction: column;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+      border-color: #38bdf8;
+    }
+    .card-img {
+      height: 180px;
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.5rem;
+      border-bottom: 1px solid #1e293b;
+    }
+    .card-body {
+      padding: 20px;
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .card-category {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      color: #38bdf8;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .card-title {
+      font-size: 1.2rem;
+      margin: 8px 0;
+      color: #f8fafc;
+    }
+    .card-desc {
+      color: #94a3b8;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      margin-bottom: 15px;
+      flex-grow: 1;
+    }
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 15px;
+      border-top: 1px solid #1e293b;
+    }
+    .price {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #10b981;
+    }
+    .btn-buy {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: background 0.2s;
+    }
+    .btn-buy:hover {
+      background: #0369a1;
+    }
+    .rds-banner {
+      margin-top: 40px;
+      background: rgba(30, 41, 59, 0.4);
+      border: 1px dashed #334155;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      font-size: 0.9rem;
+      color: #94a3b8;
+    }
+    .rds-banner code {
+      color: #38bdf8;
+      background: #0f172a;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>🛒 Fabri Store - Catálogo de Productos</h1>
+        <p>Infraestructura Web EC2 + Nginx sobre AWS VPC (us-east-1)</p>
+      </div>
+      <div class="status-badge">
+        Servicio Web Activo
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Buscar productos..." onkeyup="filterProducts()">
+      </div>
+      <div class="filters">
+        <button class="filter-btn active" onclick="setCategory('all', this)">Todos</button>
+        <button class="filter-btn" onclick="setCategory('Computación', this)">Computación</button>
+        <button class="filter-btn" onclick="setCategory('Periféricos', this)">Periféricos</button>
+        <button class="filter-btn" onclick="setCategory('Almacenamiento', this)">Almacenamiento</button>
+      </div>
+    </div>
+
+    <div class="grid" id="productGrid"></div>
+
+    <div class="rds-banner">
+      ⚡ <strong>Integración con Base de Datos:</strong> Los datos se originan desde la VPC <code>Fabri-VPC</code>. Próximamente consumiendo consultas MySQL desde <code>Fabri-SG-RDS:3306</code>.
+    </div>
+  </div>
+
+  <script>
+    const products = [
+      { id: 1, name: "Laptop Cloud Pro 15", category: "Computación", price: "$1,199.00", icon: "💻", desc: "Procesador Octa-Core, 32GB RAM, 1TB NVMe. Optimizada para desarrollo en AWS." },
+      { id: 2, name: "Teclado Mecánico RGB", category: "Periféricos", price: "$89.99", icon: "⌨️", desc: "Switches mecánicos táctiles con iluminación RGB configurable y conexión inalámbrica." },
+      { id: 3, name: "Monitor UltraWide 34\"", category: "Periféricos", price: "$499.00", icon: "🖥️", desc: "Resolución 4K UHD, 144Hz y panel IPS con reproducción de color profesional." },
+      { id: 4, name: "SSD Externo 2TB Rugged", category: "Almacenamiento", price: "$159.50", icon: "💾", desc: "Velocidades de hasta 2000 MB/s con carcasa resistente al agua y caídas." },
+      { id: 5, name: "Mouse Ergonómico Vertical", category: "Periféricos", price: "$45.00", icon: "🖱️", desc: "Diseño ergonómico para largas sesiones de código y DevOps sin fatiga." },
+      { id: 6, name: "Servidor Home Lab Mini", category: "Computación", price: "$650.00", icon: "🖳", desc: "Compacto pero potente para clusters Kubernetes y entornos locales de pruebas." }
+    ];
+
+    let currentCategory = 'all';
+
+    function renderProducts(items) {
+      const grid = document.getElementById('productGrid');
+      grid.innerHTML = '';
+      if (items.length === 0) {
+        grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: #64748b; padding: 40px;">No se encontraron productos.</p>';
+        return;
+      }
+      items.forEach(p => {
+        grid.innerHTML += `
+          <div class="card">
+            <div class="card-img">${p.icon}</div>
+            <div class="card-body">
+              <span class="card-category">${p.category}</span>
+              <h2 class="card-title">${p.name}</h2>
+              <p class="card-desc">${p.desc}</p>
+              <div class="card-footer">
+                <span class="price">${p.price}</span>
+                <button class="btn-buy" onclick="alert('Producto agregado al carrito: ${p.name}')">Agregar</button>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function filterProducts() {
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      const filtered = products.filter(p => {
+        const matchesCategory = currentCategory === 'all' || p.category === currentCategory;
+        const matchesSearch = p.name.toLowerCase().includes(query) || p.desc.toLowerCase().includes(query);
+        return matchesCategory && matchesSearch;
+      });
+      renderProducts(filtered);
+    }
+
+    function setCategory(cat, btn) {
+      currentCategory = cat;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      filterProducts();
+    }
+
+    renderProducts(products);
+  </script>
+</body>
+</html>

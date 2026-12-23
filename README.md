@@ -104,36 +104,40 @@ Comando ejecutado sobre la raíz del proyecto en modo solo lectura:
 docker run --rm -v "${PWD}:/scan:ro" devsecops-repo-scanner /scan --tools trivy
 ```
 
-### Resumen real del escaneo
+### Antes vs. Después del endurecimiento
 
-| Severity | Count |
-| --- | ---: |
-| CRITICAL | 4 |
-| HIGH | 5 |
-| MEDIUM | 3 |
-| LOW | 2 |
-| INFO | 0 |
+Tras el primer escaneo se aplicó una ronda de endurecimiento en [main.tf](main.tf) sin añadir costos de infraestructura ni romper el despliegue del laboratorio:
 
-- **Total de hallazgos:** `14` (`trivy`: `ok`)
-- **Código de salida:** `1` (bloquea CI/CD por presencia de hallazgos `CRITICAL` y `HIGH`, comportamiento esperado del escáner).
+- **Launch Template (`AWS-0130`):** se exigió IMDSv2 (`metadata_options { http_endpoint = "enabled"; http_tokens = "required" }`).
+- **ALB (`AWS-0052`):** se habilitó `drop_invalid_header_fields = true`.
+- **Security Groups (`AWS-0104`):** se eliminó el `egress` irrestricto (`protocol = "-1"`, `0.0.0.0/0`) en los tres grupos (`Fabri-SG-ALB` limitado a HTTP `80/tcp` dentro de la VPC; `Fabri-SG-RDS` sin `egress` al ser stateful; `Fabri-SG-WEB` limitado a MySQL `3306/tcp` dentro de la VPC y HTTPS `443/tcp` para `dnf` y APIs de AWS).
+- **DynamoDB (`AWS-0024`):** se activó Point-in-Time Recovery (`point_in_time_recovery { enabled = true }`).
 
-### Detalle de hallazgos reales y plan de endurecimiento para producción
+| Severidad | Antes | Después | Reducción |
+| --- | ---: | ---: | ---: |
+| `CRITICAL` | 4 | 2 | -2 |
+| `HIGH` | 5 | 3 | -2 |
+| `MEDIUM` | 3 | 2 | -1 |
+| `LOW` | 2 | 2 | 0 |
+| `INFO` | 0 | 0 | 0 |
+| **Total** | **14** | **9** | **-5 (-35.7%)** |
 
-Se conservó la configuración fiel al laboratorio original para documentar de forma transparente la brecha entre un entorno académico y uno productivo:
+- **Estado de ejecución:** `trivy: ok`, código de salida `1` (bloqueo intencional en CI/CD mientras existan hallazgos `CRITICAL`/`HIGH` sin suprimir).
 
-| Severidad | Regla Trivy | Ubicación | Hallazgo real | Endurecimiento recomendado para producción |
-| --- | --- | --- | --- | --- |
-| `CRITICAL` | `AWS-0054` | `main.tf:275` | Listener del ALB en HTTP plano (puerto 80). | Agregar certificado ACM, listener HTTPS (443) y redirección `80 -> 443`. |
-| `CRITICAL` | `AWS-0104` | `main.tf:152`, `195`, `222` | Reglas `egress` abiertas a `0.0.0.0/0` en `SG-ALB`, `SG-WEB` y `SG-RDS`. | Restringir salida por CIDR/Security Group (en `SG-ALB` solo hacia `SG-WEB:80`; en `SG-RDS` sin salida a Internet). |
-| `HIGH` | `AWS-0052` | `main.tf:235` | ALB sin descarte de encabezados inválidos. | Definir `drop_invalid_header_fields = true` en `aws_lb.alb`. |
-| `HIGH` | `AWS-0053` | `main.tf:237` | ALB expuesto públicamente (`internal = false`). | Comportamiento intencional como punto de entrada web (documentar excepción o proteger con AWS WAF). |
-| `HIGH` | `AWS-0130` | `main.tf:303` | Launch Template sin exigir IMDSv2. | Agregar bloque `metadata_options { http_tokens = "required" }` (el `user_data` ya usa tokens IMDSv2). |
-| `HIGH` | `AWS-0164` | `main.tf:30`, `42` | Subredes públicas con `map_public_ip_on_launch = true`. | Mover las instancias EC2 del ASG a subredes privadas detrás del ALB con NAT Gateway / VPC Endpoints. |
-| `MEDIUM` | `AWS-0001` | `main.tf:549` | Stage de API Gateway v2 sin *access logging*. | Configurar `access_log_settings` apuntando a un Log Group de CloudWatch. |
-| `MEDIUM` | `AWS-0024` | `main.tf:475` | Tabla DynamoDB sin Point-in-Time Recovery (PITR). | Habilitar `point_in_time_recovery { enabled = true }`. |
-| `MEDIUM` | `AWS-0178` | `main.tf:6` | VPC sin VPC Flow Logs. | Agregar recurso `aws_flow_log` hacia CloudWatch Logs o S3. |
-| `LOW` | `AWS-0025` | `main.tf:475` | DynamoDB sin cifrado con clave KMS administrada por el cliente. | Habilitar `server_side_encryption` con `kms_key_arn` (CMK). |
-| `LOW` | `AWS-0066` | `main.tf:503` | Función Lambda sin trazado X-Ray. | Configurar `tracing_config { mode = "Active" }`. |
+### Hallazgos restantes aceptados en este laboratorio
+
+No se usaron comentarios de supresión (`# trivy:ignore`) para mantener total transparencia. Los 9 hallazgos restantes se aceptan en el contexto de laboratorio sin dominio propio ni recursos de pago adicionales:
+
+| Severidad | Regla Trivy | Ubicación actual | Motivo de aceptación en laboratorio / remediación en producción |
+| --- | --- | --- | --- |
+| `CRITICAL` | `AWS-0054` | `main.tf:279` | El laboratorio no cuenta con dominio propio ni certificado ACM para TLS; en producción se habilita listener HTTPS (`443`) y redirección `80 -> 443`. |
+| `CRITICAL` | `AWS-0104` | `main.tf:203` | `Fabri-SG-WEB` ya no abre `-1`, pero mantiene `443/tcp` hacia `0.0.0.0/0` para instalar paquetes `dnf` y consultar APIs AWS sin VPC Endpoints ni NAT Gateway dedicado. |
+| `HIGH` | `AWS-0053` | `main.tf:240` | El ALB es intencionalmente público (`internal = false`) como punto de entrada web; en producción se combina con AWS WAF. |
+| `HIGH` | `AWS-0164` | `main.tf:30`, `42` | Las instancias EC2 operan en subredes públicas para evitar el costo de un NAT Gateway; en producción el ASG vive en subredes privadas detrás del ALB. |
+| `MEDIUM` | `AWS-0001` | `main.tf:562` | Access logging de API Gateway hacia CloudWatch Logs omitido en laboratorio para mantener arquitectura mínima. |
+| `MEDIUM` | `AWS-0178` | `main.tf:6` | VPC Flow Logs omitidos en laboratorio para evitar costos de ingesta/retención en CloudWatch Logs o S3. |
+| `LOW` | `AWS-0025` | `main.tf:484` | DynamoDB usa cifrado administrado por AWS por defecto; una clave CMK en KMS implica costo mensual fijo. |
+| `LOW` | `AWS-0066` | `main.tf:516` | Trazado activo con AWS X-Ray en Lambda reservado para entornos con observabilidad productiva. |
 
 ## Evidencias en `docs/`
 

@@ -145,11 +145,11 @@ resource "aws_security_group" "alb" {
   }
 
   egress {
-    description = "Permitir todo el trafico saliente"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
+    description = "HTTP saliente unicamente hacia las instancias web dentro de la VPC"
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = [var.vpc_cidr]
   }
 
   tags = {
@@ -188,10 +188,18 @@ resource "aws_security_group" "web" {
   }
 
   egress {
-    description = "Permitir todo el trafico saliente (actualizaciones e internet)"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
+    description = "MySQL saliente hacia subredes privadas dentro de la VPC"
+    from_port   = 3306
+    to_port     = 3306
+    protocol    = "tcp"
+    cidr_blocks = [var.vpc_cidr]
+  }
+
+  egress {
+    description = "HTTPS saliente para repositorios dnf de Amazon Linux 2023 y APIs de AWS"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
 
@@ -214,13 +222,8 @@ resource "aws_security_group" "rds" {
     security_groups = [aws_security_group.web.id]
   }
 
-  egress {
-    description = "Permitir todo el trafico saliente"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
+  # Los Security Groups en AWS son stateful: las respuestas hacia Fabri-SG-WEB
+  # se permiten automaticamente y RDS no necesita iniciar conexiones salientes.
 
   tags = {
     Name = "${var.name_prefix}SG-RDS"
@@ -240,6 +243,7 @@ resource "aws_lb" "alb" {
   subnets            = [aws_subnet.public_1.id, aws_subnet.public_2.id]
 
   enable_deletion_protection = false
+  drop_invalid_header_fields = true
 
   tags = {
     Name = "${var.name_prefix}ALB"
@@ -306,6 +310,11 @@ resource "aws_launch_template" "web" {
   instance_type = var.instance_type
 
   vpc_security_group_ids = [aws_security_group.web.id]
+
+  metadata_options {
+    http_endpoint = "enabled"
+    http_tokens   = "required"
+  }
 
   user_data = base64encode(<<-EOF
               #!/bin/bash
@@ -480,6 +489,10 @@ resource "aws_dynamodb_table" "dynamo" {
   attribute {
     name = "id"
     type = "S"
+  }
+
+  point_in_time_recovery {
+    enabled = true
   }
 
   tags = {

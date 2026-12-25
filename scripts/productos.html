@@ -252,27 +252,63 @@
 
     function renderProducts(items) {
       const grid = document.getElementById('productGrid');
-      grid.innerHTML = '';
+      grid.replaceChildren();
       if (items.length === 0) {
-        grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: #64748b; padding: 40px;">No se encontraron productos.</p>';
+        const empty = document.createElement('p');
+        empty.style.gridColumn = '1/-1';
+        empty.style.textAlign = 'center';
+        empty.style.color = '#64748b';
+        empty.style.padding = '40px';
+        empty.textContent = 'No se encontraron productos.';
+        grid.appendChild(empty);
         return;
       }
+
+      const fragment = document.createDocumentFragment();
       items.forEach(p => {
-        grid.innerHTML += `
-          <div class="card">
-            <div class="card-img">${p.icon}</div>
-            <div class="card-body">
-              <span class="card-category">${p.category}</span>
-              <h2 class="card-title">${p.name}</h2>
-              <p class="card-desc">${p.desc}</p>
-              <div class="card-footer">
-                <span class="price">${p.price}</span>
-                <button class="btn-buy" onclick="alert('Producto agregado al carrito: ${p.name}')">Agregar</button>
-              </div>
-            </div>
-          </div>
-        `;
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        const img = document.createElement('div');
+        img.className = 'card-img';
+        img.textContent = p.icon;
+
+        const body = document.createElement('div');
+        body.className = 'card-body';
+
+        const category = document.createElement('span');
+        category.className = 'card-category';
+        category.textContent = p.category;
+
+        const title = document.createElement('h2');
+        title.className = 'card-title';
+        title.textContent = p.name;
+
+        const desc = document.createElement('p');
+        desc.className = 'card-desc';
+        desc.textContent = p.desc;
+
+        const footer = document.createElement('div');
+        footer.className = 'card-footer';
+
+        const price = document.createElement('span');
+        price.className = 'price';
+        price.textContent = p.price;
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn-buy';
+        button.textContent = 'Agregar';
+        button.addEventListener('click', () => {
+          alert(`Producto agregado al carrito: ${p.name}`);
+        });
+
+        footer.append(price, button);
+        body.append(category, title, desc, footer);
+        card.append(img, body);
+        fragment.appendChild(card);
       });
+      grid.appendChild(fragment);
     }
 
     function filterProducts() {

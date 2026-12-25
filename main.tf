@@ -172,14 +172,6 @@ resource "aws_security_group" "web" {
   }
 
   ingress {
-    description = "HTTP directo desde cualquier origen (IP publica)"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
     description     = "SSH desde EC2 Instance Connect (us-east-1)"
     from_port       = 22
     to_port         = 22
@@ -448,7 +440,7 @@ resource "aws_autoscaling_group" "asg" {
 
   launch_template {
     id      = aws_launch_template.web.id
-    version = "$Latest"
+    version = aws_launch_template.web.latest_version
   }
 
   enabled_metrics = [
@@ -471,7 +463,7 @@ resource "aws_autoscaling_group" "asg" {
   instance_refresh {
     strategy = "Rolling"
     preferences {
-      min_healthy_percentage = 50
+      min_healthy_percentage = 100
     }
   }
 }

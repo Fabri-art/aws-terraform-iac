@@ -176,25 +176,43 @@ cat > /usr/share/nginx/html/productos.html <<'FABRI_PRODUCTS'
 
   <script>
     fetch('/api/productos')
-      .then(res => res.json())
+      .then(res => {
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        return res.json();
+      })
       .then(data => {
         const tbody = document.getElementById('tabla-body');
-        tbody.innerHTML = '';
+        tbody.replaceChildren();
+        const fragment = document.createDocumentFragment();
         data.forEach(p => {
-          tbody.innerHTML += `
-            <tr>
-              <td>${p.id}</td>
-              <td>${p.nombre}</td>
-              <td>${p.descripcion}</td>
-              <td>${p.precio.toFixed(2)}</td>
-              <td>${p.stock}</td>
-            </tr>
-          `;
+          const tr = document.createElement('tr');
+          const values = [
+            String(p.id),
+            String(p.nombre),
+            String(p.descripcion),
+            Number(p.precio).toFixed(2),
+            String(p.stock),
+          ];
+          values.forEach(value => {
+            const td = document.createElement('td');
+            td.textContent = value;
+            tr.appendChild(td);
+          });
+          fragment.appendChild(tr);
         });
+        tbody.appendChild(fragment);
       })
       .catch(err => {
         console.error(err);
-        document.getElementById('tabla-body').innerHTML = '<tr><td colspan="5">Error al cargar datos.</td></tr>';
+        const tbody = document.getElementById('tabla-body');
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5;
+        td.textContent = 'Error al cargar datos.';
+        tr.appendChild(td);
+        tbody.replaceChildren(tr);
       });
   </script>
 </body>
